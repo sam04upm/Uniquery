@@ -1,0 +1,466 @@
+{% extends "base.html" %}
+
+{% block title %}Discussion Feed - UniQuery{% endblock %}
+
+{% block extra_css %}
+<style>
+    .feed-layout {
+        display: grid;
+        grid-template-columns: 280px 1fr;
+        gap: 2rem;
+        margin-top: 2rem;
+        margin-bottom: 3rem;
+    }
+    
+    .sidebar {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        padding: 1.5rem;
+        border-radius: 20px;
+        height: fit-content;
+        position: sticky;
+        top: 100px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        animation: fadeInLeft 0.6s ease;
+    }
+    
+    @keyframes fadeInLeft {
+        from {
+            opacity: 0;
+            transform: translateX(-30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateX(0);
+        }
+    }
+    
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(30px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @keyframes scaleIn {
+        from {
+            opacity: 0;
+            transform: scale(0.9);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1);
+        }
+    }
+    
+    .sidebar h3 {
+        margin-bottom: 1.25rem;
+        color: var(--dark-text);
+        font-size: 1.1rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .sidebar h3::before {
+        content: '📁';
+        font-size: 1.3rem;
+    }
+    
+    .category-list {
+        list-style: none;
+    }
+    
+    .category-list li {
+        margin-bottom: 0.5rem;
+        animation: fadeInLeft 0.6s ease;
+        animation-fill-mode: both;
+    }
+    
+    .category-list li:nth-child(1) { animation-delay: 0.1s; }
+    .category-list li:nth-child(2) { animation-delay: 0.2s; }
+    .category-list li:nth-child(3) { animation-delay: 0.3s; }
+    .category-list li:nth-child(4) { animation-delay: 0.4s; }
+    .category-list li:nth-child(5) { animation-delay: 0.5s; }
+    
+    .category-list a {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        padding: 0.75rem 1rem;
+        color: var(--dark-text);
+        text-decoration: none;
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        font-weight: 500;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .category-list a::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        height: 100%;
+        width: 3px;
+        background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+        transform: scaleY(0);
+        transition: transform 0.3s ease;
+    }
+    
+    .category-list a:hover,
+    .category-list a.active {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(139, 92, 246, 0.1));
+        color: var(--primary-blue);
+        transform: translateX(5px);
+    }
+    
+    .category-list a:hover::before,
+    .category-list a.active::before {
+        transform: scaleY(1);
+    }
+    
+    .category-icon {
+        font-size: 1.2rem;
+    }
+    
+    .main-content {
+        min-height: 500px;
+        animation: fadeInUp 0.6s ease;
+    }
+    
+    .search-bar {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        padding: 1.5rem;
+        border-radius: 20px;
+        margin-bottom: 1.5rem;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        animation: scaleIn 0.5s ease;
+    }
+    
+    .search-bar form {
+        display: flex;
+        gap: 0.75rem;
+    }
+    
+    .search-bar input {
+        flex: 1;
+        padding: 0.875rem 1.25rem;
+        border: 2px solid transparent;
+        border-radius: 12px;
+        font-size: 1rem;
+        background: white;
+        transition: all 0.3s ease;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    }
+    
+    .search-bar input:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 4px 20px rgba(37, 99, 235, 0.15);
+        transform: translateY(-2px);
+    }
+    
+    .question-card {
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        padding: 1.75rem;
+        border-radius: 20px;
+        margin-bottom: 1.25rem;
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
+        position: relative;
+        overflow: hidden;
+        animation: fadeInUp 0.6s ease;
+        animation-fill-mode: both;
+    }
+    
+    .question-card:nth-child(1) { animation-delay: 0.1s; }
+    .question-card:nth-child(2) { animation-delay: 0.2s; }
+    .question-card:nth-child(3) { animation-delay: 0.3s; }
+    .question-card:nth-child(4) { animation-delay: 0.4s; }
+    
+    .question-card::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-blue), var(--purple), var(--green));
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.4s ease;
+    }
+    
+    .question-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+    }
+    
+    .question-card:hover::before {
+        transform: scaleX(1);
+    }
+    
+    .question-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        margin-bottom: 0.75rem;
+        gap: 1rem;
+    }
+    
+    .question-title {
+        font-size: 1.35rem;
+        font-weight: 700;
+        color: var(--dark-text);
+        text-decoration: none;
+        display: block;
+        margin-bottom: 0.75rem;
+        transition: all 0.3s ease;
+        line-height: 1.4;
+    }
+    
+    .question-title:hover {
+        color: var(--primary-blue);
+        transform: translateX(5px);
+    }
+    
+    .category-tag {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 1rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(139, 92, 246, 0.1));
+        color: var(--primary-blue);
+        border: 1px solid rgba(37, 99, 235, 0.2);
+        transition: all 0.3s ease;
+    }
+    
+    .category-tag:hover {
+        background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+        color: white;
+        transform: scale(1.05);
+    }
+    
+    .question-body {
+        color: var(--gray-text);
+        margin-bottom: 1.25rem;
+        line-height: 1.7;
+        font-size: 0.95rem;
+    }
+    
+    .question-meta {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        font-size: 0.875rem;
+        color: var(--gray-text);
+        padding-top: 1rem;
+        border-top: 1px solid rgba(0, 0, 0, 0.05);
+    }
+    
+    .author-info {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .author-avatar {
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.875rem;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+    }
+    
+    .reputation-badge {
+        background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+        color: white;
+        padding: 0.25rem 0.75rem;
+        border-radius: 12px;
+        font-size: 0.75rem;
+        font-weight: 600;
+        box-shadow: 0 2px 8px rgba(37, 99, 235, 0.3);
+        transition: all 0.3s ease;
+    }
+    
+    .reputation-badge:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+    }
+    
+    .answer-count {
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.4rem 0.875rem;
+        background: rgba(37, 99, 235, 0.05);
+        border-radius: 12px;
+        font-weight: 600;
+        color: var(--primary-blue);
+        transition: all 0.3s ease;
+    }
+    
+    .answer-count:hover {
+        background: rgba(37, 99, 235, 0.1);
+        transform: scale(1.05);
+    }
+    
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: rgba(255, 255, 255, 0.95);
+        backdrop-filter: blur(20px);
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        animation: scaleIn 0.6s ease;
+    }
+    
+    .empty-state-icon {
+        font-size: 4rem;
+        margin-bottom: 1.5rem;
+        animation: float 3s ease-in-out infinite;
+    }
+    
+    .empty-state h3 {
+        color: var(--dark-text);
+        margin-bottom: 0.75rem;
+        font-size: 1.5rem;
+    }
+    
+    .empty-state p {
+        color: var(--gray-text);
+        margin-bottom: 2rem;
+        font-size: 1.05rem;
+    }
+    
+    @media (max-width: 768px) {
+        .feed-layout {
+            grid-template-columns: 1fr;
+        }
+        
+        .sidebar {
+            position: static;
+        }
+        
+        .question-title {
+            font-size: 1.15rem;
+        }
+        
+        .question-meta {
+            flex-direction: column;
+            gap: 0.75rem;
+            align-items: flex-start;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="feed-layout">
+    <aside class="sidebar">
+        <h3>Categories</h3>
+        <ul class="category-list">
+            <li>
+                <a href="{{ url_for('feed', category='all') }}" class="{% if category == 'all' %}active{% endif %}">
+                    <span class="category-icon">🌐</span>
+                    <span>All Questions</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('feed', category='Academic') }}" class="{% if category == 'Academic' %}active{% endif %}">
+                    <span class="category-icon">📚</span>
+                    <span>Academic</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('feed', category='Administrative') }}" class="{% if category == 'Administrative' %}active{% endif %}">
+                    <span class="category-icon">🏛️</span>
+                    <span>Administrative</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('feed', category='Hostel') }}" class="{% if category == 'Hostel' %}active{% endif %}">
+                    <span class="category-icon">🏠</span>
+                    <span>Hostel/Facilities</span>
+                </a>
+            </li>
+            <li>
+                <a href="{{ url_for('feed', category='Student Life') }}" class="{% if category == 'Student Life' %}active{% endif %}">
+                    <span class="category-icon">🎉</span>
+                    <span>Student Life</span>
+                </a>
+            </li>
+        </ul>
+    </aside>
+    
+    <main class="main-content">
+        <div class="search-bar">
+            <form method="GET" action="{{ url_for('feed') }}">
+                <input type="text" name="search" placeholder="🔍 Search questions..." value="{{ search_query }}">
+                <button type="submit" class="btn btn-primary">Search</button>
+            </form>
+        </div>
+        
+        {% if questions %}
+            {% for question in questions %}
+            <div class="question-card">
+                <div class="question-header">
+                    <div style="flex: 1;">
+                        <a href="{{ url_for('question_detail', question_id=question[0]) }}" class="question-title">
+                            {{ question[1] }}
+                        </a>
+                        <span class="category-tag">
+                            {% if question[3] == 'Academic' %}📚{% elif question[3] == 'Administrative' %}🏛️{% elif question[3] == 'Hostel' %}🏠{% else %}🎉{% endif %}
+                            {{ question[3] }}
+                        </span>
+                    </div>
+                </div>
+                
+                <div class="question-body">
+                    {{ question[2][:200] }}{% if question[2]|length > 200 %}...{% endif %}
+                </div>
+                
+                <div class="question-meta">
+                    <div class="author-info">
+                        <div class="author-avatar">{{ question[5][0].upper() }}</div>
+                        <span>Asked by <strong>{{ question[5] }}</strong></span>
+                        <span class="reputation-badge">⭐ {{ question[6] }} pts</span>
+                    </div>
+                    <div class="answer-count">
+                        💬 {{ question[7] }} answer{{ 's' if question[7] != 1 else '' }}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state">
+                <div class="empty-state-icon">🤔</div>
+                <h3>No questions found</h3>
+                <p>{% if search_query %}No results for "{{ search_query }}"{% else %}Be the first to ask a question!{% endif %}</p>
+                <a href="{{ url_for('ask_question') }}" class="btn btn-primary">Ask a Question</a>
+            </div>
+        {% endif %}
+    </main>
+</div>
+{% endblock %}

@@ -1,0 +1,580 @@
+<!-- question_detail.html -->
+{% extends "base.html" %}
+
+{% block title %}{{ question[1] }} - UniQuery{% endblock %}
+
+{% block extra_css %}
+<style>
+    .question-detail {
+        max-width: 900px;
+        margin: 2rem auto 3rem;
+        animation: fadeInUp 0.6s ease;
+    }
+    
+    .question-container {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        padding: 2.5rem;
+        border-radius: 20px;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .question-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 4px;
+        background: linear-gradient(90deg, var(--primary-blue), var(--purple), var(--green));
+    }
+    
+    .question-category {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1.25rem;
+        border-radius: 20px;
+        font-size: 0.875rem;
+        font-weight: 600;
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.1), rgba(139, 92, 246, 0.1));
+        color: var(--primary-blue);
+        border: 1px solid rgba(37, 99, 235, 0.2);
+        margin-bottom: 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .question-category:hover {
+        background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+        color: white;
+        transform: scale(1.05);
+    }
+    
+    .question-title {
+        font-size: 2rem;
+        font-weight: 800;
+        color: var(--dark-text);
+        margin-bottom: 1.25rem;
+        line-height: 1.3;
+    }
+    
+    .question-meta {
+        color: var(--gray-text);
+        font-size: 0.9rem;
+        margin-bottom: 1.75rem;
+        padding-bottom: 1.5rem;
+        border-bottom: 2px solid rgba(0, 0, 0, 0.05);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .author-avatar-large {
+        width: 40px;
+        height: 40px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        box-shadow: 0 4px 12px rgba(37, 99, 235, 0.3);
+    }
+    
+    .question-body {
+        line-height: 1.8;
+        color: var(--dark-text);
+        white-space: pre-wrap;
+        font-size: 1.05rem;
+    }
+    
+    .answers-section {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        padding: 2.5rem;
+        border-radius: 20px;
+        margin-bottom: 2rem;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        animation: fadeInUp 0.6s ease 0.2s both;
+    }
+    
+    .answers-header {
+        font-size: 1.5rem;
+        font-weight: 700;
+        margin-bottom: 2rem;
+        color: var(--dark-text);
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .answers-header::before {
+        content: '💬';
+        font-size: 1.75rem;
+    }
+    
+    .answer-card {
+        padding: 2rem;
+        border: 2px solid var(--border-gray);
+        border-radius: 16px;
+        margin-bottom: 1.5rem;
+        transition: all 0.4s ease;
+        background: white;
+        position: relative;
+        animation: fadeInUp 0.5s ease both;
+    }
+    
+    .answer-card:nth-child(1) { animation-delay: 0.1s; }
+    .answer-card:nth-child(2) { animation-delay: 0.2s; }
+    .answer-card:nth-child(3) { animation-delay: 0.3s; }
+    
+    .answer-card:hover {
+        border-color: var(--primary-blue);
+        box-shadow: 0 8px 30px rgba(37, 99, 235, 0.15);
+        transform: translateY(-4px);
+    }
+    
+    .answer-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 1.5rem;
+        gap: 1rem;
+        flex-wrap: wrap;
+    }
+    
+    .answer-author {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        font-size: 0.9rem;
+        color: var(--gray-text);
+    }
+    
+    .author-avatar {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, var(--green), #10b981);
+        color: white;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 700;
+        font-size: 0.9rem;
+        box-shadow: 0 2px 8px rgba(34, 197, 94, 0.3);
+    }
+    
+    .vote-section {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        background: rgba(0, 0, 0, 0.02);
+        padding: 0.5rem 1rem;
+        border-radius: 12px;
+    }
+    
+    .vote-btn {
+        padding: 0.5rem 1rem;
+        border: 2px solid var(--border-gray);
+        background: white;
+        border-radius: 10px;
+        cursor: pointer;
+        transition: all 0.3s ease;
+        font-size: 0.9rem;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    
+    .vote-btn:hover {
+        transform: scale(1.1);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+    
+    .vote-btn:active {
+        transform: scale(0.95);
+    }
+    
+    .upvote:hover {
+        color: var(--green);
+        border-color: var(--green);
+        background: rgba(34, 197, 94, 0.1);
+    }
+    
+    .downvote:hover {
+        color: var(--red);
+        border-color: var(--red);
+        background: rgba(239, 68, 68, 0.1);
+    }
+    
+    .vote-count {
+        font-weight: 700;
+        font-size: 1.25rem;
+        color: var(--dark-text);
+        min-width: 40px;
+        text-align: center;
+    }
+    
+    .answer-body {
+        line-height: 1.8;
+        color: var(--dark-text);
+        white-space: pre-wrap;
+        font-size: 1.05rem;
+        padding: 1rem;
+        background: rgba(0, 0, 0, 0.01);
+        border-radius: 12px;
+    }
+    
+    .answer-form {
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        padding: 2.5rem;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        animation: fadeInUp 0.6s ease 0.4s both;
+    }
+    
+    .answer-form h3 {
+        margin-bottom: 1.5rem;
+        color: var(--dark-text);
+        font-size: 1.5rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+    }
+    
+    .answer-form h3::before {
+        content: '✍️';
+        font-size: 1.75rem;
+    }
+    
+    .answer-form textarea {
+        width: 100%;
+        min-height: 180px;
+        padding: 1.25rem;
+        border: 2px solid var(--border-gray);
+        border-radius: 12px;
+        font-size: 1rem;
+        font-family: inherit;
+        resize: vertical;
+        transition: all 0.3s ease;
+        line-height: 1.6;
+    }
+    
+    .answer-form textarea:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+    }
+    
+    .form-actions {
+        margin-top: 1.25rem;
+        display: flex;
+        gap: 0.75rem;
+    }
+    
+    @keyframes fadeInUp {
+        from {
+            opacity: 0;
+            transform: translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: translateY(0);
+        }
+    }
+    
+    @media (max-width: 768px) {
+        .question-title {
+            font-size: 1.5rem;
+        }
+        
+        .answer-header {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        
+        .vote-section {
+            width: 100%;
+            justify-content: space-between;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="question-detail">
+    <div class="question-container">
+        <span class="question-category">
+            {% if question[3] == 'Academic' %}📚{% elif question[3] == 'Administrative' %}🏛️{% elif question[3] == 'Hostel' %}🏠{% else %}🎉{% endif %}
+            {{ question[3] }}
+        </span>
+        <h1 class="question-title">{{ question[1] }}</h1>
+        <div class="question-meta">
+            <div class="author-avatar-large">{{ question[6][0].upper() }}</div>
+            <span>Asked by <strong>{{ question[6] }}</strong> ({{ question[7] }} pts)</span>
+            <span>•</span>
+            <span>{{ question[4].strftime('%B %d, %Y at %H:%M') }}</span>
+        </div>
+        <div class="question-body">{{ question[2] }}</div>
+    </div>
+    
+    <div class="answers-section">
+        <h2 class="answers-header">{{ answers|length }} Answer{% if answers|length != 1 %}s{% endif %}</h2>
+        
+        {% if answers %}
+            {% for answer in answers %}
+            <div class="answer-card">
+                <div class="answer-header">
+                    <div class="answer-author">
+                        <div class="author-avatar">{{ answer[4][0].upper() }}</div>
+                        <div>
+                            <strong>{{ answer[4] }}</strong> ({{ answer[5] }} pts)
+                            <div style="font-size: 0.85rem;">{{ answer[2].strftime('%B %d, %Y at %H:%M') }}</div>
+                        </div>
+                    </div>
+                    <div class="vote-section">
+                        <form method="POST" action="{{ url_for('vote', answer_id=answer[0]) }}" style="display: inline;">
+                            <input type="hidden" name="vote_value" value="1">
+                            <button type="submit" class="vote-btn upvote" title="This answer is helpful">
+                                ▲ <span>{{ answer[6] }}</span>
+                            </button>
+                        </form>
+                        <span class="vote-count">{{ answer[8] }}</span>
+                        <form method="POST" action="{{ url_for('vote', answer_id=answer[0]) }}" style="display: inline;">
+                            <input type="hidden" name="vote_value" value="-1">
+                            <button type="submit" class="vote-btn downvote" title="This answer is not helpful">
+                                ▼ <span>{{ answer[7] }}</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+                <div class="answer-body">{{ answer[1] }}</div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <p style="color: var(--gray-text); text-align: center; padding: 2rem; font-size: 1.05rem;">
+                🤔 No answers yet. Be the first to help out!
+            </p>
+        {% endif %}
+    </div>
+    
+    <div class="answer-form">
+        <h3>Your Answer</h3>
+        <form method="POST" action="{{ url_for('post_answer', question_id=question[0]) }}">
+            <textarea name="answer_body" placeholder="Share your knowledge and help the community..." required></textarea>
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Post Answer</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
+
+
+<!-- ask_question.html - continues in base structure -->
+{% extends "base.html" %}
+
+{% block title %}Ask a Question - UniQuery{% endblock %}
+
+{% block extra_css %}
+<style>
+    .ask-wrapper {
+        min-height: calc(100vh - 100px);
+        padding: 2rem 0;
+    }
+    
+    .ask-container {
+        max-width: 850px;
+        margin: 0 auto;
+        background: rgba(255, 255, 255, 0.98);
+        backdrop-filter: blur(20px);
+        padding: 3rem;
+        border-radius: 24px;
+        box-shadow: 0 20px 80px rgba(0, 0, 0, 0.15);
+        border: 1px solid rgba(255, 255, 255, 0.5);
+        animation: scaleIn 0.6s ease;
+        position: relative;
+        overflow: hidden;
+    }
+    
+    .ask-container::before {
+        content: '';
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 5px;
+        background: linear-gradient(90deg, var(--primary-blue), var(--purple), var(--green), var(--orange));
+    }
+    
+    @keyframes scaleIn {
+        from {
+            opacity: 0;
+            transform: scale(0.95) translateY(20px);
+        }
+        to {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+        }
+    }
+    
+    .ask-header {
+        margin-bottom: 2.5rem;
+        text-align: center;
+    }
+    
+    .ask-header h1 {
+        font-size: 2.25rem;
+        background: linear-gradient(135deg, var(--primary-blue), var(--purple));
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 0.75rem;
+        font-weight: 800;
+    }
+    
+    .ask-header p {
+        color: var(--gray-text);
+        font-size: 1.1rem;
+    }
+    
+    .form-group {
+        margin-bottom: 2rem;
+    }
+    
+    .form-group label {
+        display: block;
+        margin-bottom: 0.75rem;
+        font-weight: 700;
+        color: var(--dark-text);
+        font-size: 1.05rem;
+    }
+    
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+        width: 100%;
+        padding: 1rem 1.25rem;
+        border: 2px solid var(--border-gray);
+        border-radius: 12px;
+        font-size: 1rem;
+        font-family: inherit;
+        transition: all 0.3s ease;
+        background: white;
+    }
+    
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+        outline: none;
+        border-color: var(--primary-blue);
+        box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.1);
+        transform: translateY(-2px);
+    }
+    
+    .form-group textarea {
+        min-height: 220px;
+        resize: vertical;
+        line-height: 1.6;
+    }
+    
+    .form-actions {
+        display: flex;
+        gap: 1rem;
+        margin-top: 2rem;
+    }
+    
+    .guidelines {
+        background: linear-gradient(135deg, rgba(37, 99, 235, 0.05), rgba(139, 92, 246, 0.05));
+        padding: 1.5rem;
+        border-radius: 12px;
+        margin-bottom: 2.5rem;
+        border-left: 4px solid var(--primary-blue);
+    }
+    
+    .guidelines h3 {
+        font-size: 1.1rem;
+        margin-bottom: 1rem;
+        color: var(--dark-text);
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+    
+    .guidelines h3::before {
+        content: '💡';
+        font-size: 1.3rem;
+    }
+    
+    .guidelines ul {
+        margin-left: 1.5rem;
+        color: var(--gray-text);
+        font-size: 0.95rem;
+        line-height: 1.8;
+    }
+    
+    .guidelines li {
+        margin-bottom: 0.5rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="ask-wrapper">
+    <div class="ask-container">
+        <div class="ask-header">
+            <h1>Ask a Question</h1>
+            <p>Get help from the UniQuery community</p>
+        </div>
+        
+        <div class="guidelines">
+            <h3>Guidelines for asking</h3>
+            <ul>
+                <li>Make your title clear and specific</li>
+                <li>Provide relevant details in the body</li>
+                <li>Choose the appropriate category</li>
+                <li>Be respectful and courteous</li>
+            </ul>
+        </div>
+        
+        <form method="POST" action="{{ url_for('ask_question') }}">
+            <div class="form-group">
+                <label for="title">Question Title</label>
+                <input type="text" id="title" name="title" placeholder="e.g., How to apply for bursary assistance?" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category" required>
+                    <option value="">Select a category</option>
+                    <option value="Academic">📚 Academic</option>
+                    <option value="Administrative">🏛️ Administrative</option>
+                    <option value="Hostel">🏠 Hostel/Facilities</option>
+                    <option value="Student Life">🎉 Student Life</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="body">Question Details</label>
+                <textarea id="body" name="body" placeholder="Provide as much detail as possible to help others understand your question..." required></textarea>
+            </div>
+            
+            <div class="form-actions">
+                <button type="submit" class="btn btn-primary">Post Question</button>
+                <a href="{{ url_for('feed') }}" class="btn btn-secondary">Cancel</a>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}
